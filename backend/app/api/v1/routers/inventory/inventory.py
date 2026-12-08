@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.dependencies import get_current_owner
 from app.schemas.inventory import (
@@ -6,7 +7,11 @@ from app.schemas.inventory import (
     OpeningStockResponse,
     CurrentStockResponse,
 )
-
+from app.services.inventory_service import (
+    add_opening_stock,
+    get_current_stock,
+    get_metal_stock,
+)
 
 router = APIRouter(
     prefix="/inventory",
@@ -18,50 +23,47 @@ router = APIRouter(
     "/opening-stock",
     response_model=OpeningStockResponse,
 )
-def add_opening_stock(
+def add_opening_stock_route(
     data: OpeningStockRequest,
     current_owner: dict = Depends(get_current_owner),
 ):
-    return {
-        "message": "Opening stock recorded successfully",
-        "metal_type": data.metal_type,
-        "weight_grams": data.weight_grams,
-    }
+    try:
+        return add_opening_stock(
+            metal_type=data.metal_type,
+            weight_grams=data.weight_grams,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        )
 
 
 @router.get(
     "",
     response_model=CurrentStockResponse,
 )
-def get_current_stock(
+def get_current_stock_route(
     current_owner: dict = Depends(get_current_owner),
 ):
-    return {
-        "gold_weight_grams": 0,
-        "silver_weight_grams": 0,
-    }
+    return get_current_stock()
+
 
 @router.get(
     "/gold",
     response_model=dict[str, str],
 )
-def get_gold_stock(
+def get_gold_stock_route(
     current_owner: dict = Depends(get_current_owner),
 ):
-    return {
-        "metal_type": "gold",
-        "weight_grams": "0",
-    }
+    return get_metal_stock("gold")
 
 
 @router.get(
     "/silver",
     response_model=dict[str, str],
 )
-def get_silver_stock(
+def get_silver_stock_route(
     current_owner: dict = Depends(get_current_owner),
 ):
-    return {
-        "metal_type": "silver",
-        "weight_grams": "0",
-    }
+    return get_metal_stock("silver")

@@ -1,9 +1,12 @@
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.v1.routers import auth
 from app.api.v1.routers.customer import auth as customer_auth
 from app.api.v1.routers.inventory import inventory
+from app.api.v1.routers.purchase import purchase
+from app.api.v1.routers import sales, bills, dashboard, reports
 
 from app.core.exceptions import (
     AppException,
@@ -12,7 +15,13 @@ from app.core.exceptions import (
     NotFoundException,
     ValidationException,
 )
-
+from app.api.v1.routers import (
+    sales,
+    bills,
+    dashboard,
+    reports,
+    gold_price,
+)
 
 app = FastAPI(
     title="Tachreque Jewellery Management System",
@@ -20,6 +29,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
+
+# Exception handlers
 
 @app.exception_handler(AuthenticationException)
 async def authentication_exception_handler(
@@ -76,21 +87,19 @@ async def app_exception_handler(
     )
 
 
-app.include_router(
-    auth.router,
-    prefix="/api/v1",
-)
+# API router registration
 
-app.include_router(
-    customer_auth.router,
-    prefix="/api/v1",
-)
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(customer_auth.router, prefix="/api/v1")
+app.include_router(inventory.router, prefix="/api/v1")
+app.include_router(purchase.router, prefix="/api/v1")
+app.include_router(sales.router, prefix="/api/v1")
+app.include_router(bills.router, prefix="/api/v1")
+app.include_router(dashboard.router, prefix="/api/v1")
+app.include_router(reports.router, prefix="/api/v1")
+app.include_router(gold_price.router, prefix="/api/v1")
 
-app.include_router(
-    inventory.router,
-    prefix="/api/v1",
-)
-
+# Default endpoints
 
 @app.get("/")
 def root():

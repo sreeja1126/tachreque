@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.core.config import settings
+from app.core.security import verify_password, create_access_token
 from app.core.dependencies import get_current_owner
 from app.schemas.auth import LoginRequest, TokenResponse
-from app.services.auth_service import authenticate_owner
 
 
 router = APIRouter(
@@ -14,25 +14,53 @@ router = APIRouter(
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(login_data: LoginRequest, db: Session = Depends(get_db)):
-    token = authenticate_owner(
-        db=db,
-        identifier=login_data.username,
-        password=login_data.password,
+def login(login_data: LoginRequest):
+
+    if not settings.SECRET_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="JWT secret key is not configured",
+        )
+
+    if not settings.DEMO_OWNER_PASSWORD_HASH:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Demo owner password hash is not configured",
+        )
+
+    username_valid = (
+        login_data.username == settings.DEMO_OWNER_USERNAME
     )
 
-    if token is None:
+    password_valid = verify_password(
+        login_data.password,
+        settings.DEMO_OWNER_PASSWORD_HASH,
+    )
+
+    if not username_valid or not password_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials or inactive account",
+            detail="Invalid demo credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return token
+    access_token = create_access_token(
+        {
+            "sub": "1",
+            "role": "owner",
+        }
+    )
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+    }
 
 
 @router.get("/protected")
-def protected_route(current_owner: dict = Depends(get_current_owner)):
+def protected_route(
+    current_owner: dict = Depends(get_current_owner),
+):
     return {
         "message": "You are authenticated",
         "owner": current_owner,
