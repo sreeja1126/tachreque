@@ -3,7 +3,11 @@
 A web-based jewellery business management system designed to simplify daily operations such as inventory tracking, purchase management, sales recording, billing, and business reporting.
 
 Tachreque provides a centralized dashboard that helps jewellery shop owners manage their business efficiently through an easy-to-use interface.
+## 🎥 Project Demo
 
+Watch the complete demonstration of Tachreque – Jewellery Management System.
+
+https://github.com/user-attachments/assets/ea20f5f8-87f0-4e6d-ab5d-2f8eaeeedd67
 ## 📌 Project Overview
 
 Managing a jewellery business involves tracking valuable inventory, monitoring gold prices, recording purchases and sales, generating bills, and maintaining accurate business reports.
